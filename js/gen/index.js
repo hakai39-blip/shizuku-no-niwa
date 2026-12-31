@@ -1,0 +1,11 @@
+import * as pipes from './pipes.js';
+import * as queens from './queens.js';
+import * as nonogram from './nonogram.js';
+import * as sort from './sort.js';
+import * as mines from './mines.js';
+import * as koto from './koto.js';
+import * as moons from './moons.js';
+import * as hbed from './hbed.js';
+import * as secret from './secret.js';
+import { make } from './net.js';
+export const GEN = { pipes, queens, nonogram, sort, mines, koto, moons, hbed, secret, hue: make('hue'), slide: make('slide'), deep: make('deep'), cube: make('cube') };

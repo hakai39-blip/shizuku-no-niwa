@@ -8,9 +8,13 @@ export const PUZZLES = {
   sort: { name: 'いろ砂', mat: 'n', desc: '同じ色をひとつのびんに' },
   mines: { name: 'ほたるさがし', mat: 'l', desc: '数字の意味を読んで、いないマスをあける' },
   koto: { name: '立て札の森', mat: 's', desc: '名札を押して、世界の決まりを変える' },
-  liar: { name: 'うそつきさがし', mat: 'w', desc: '発言のくいちがいから正体を当てる' },
-  latin: { name: '石づみ', mat: 'n', desc: '大小や見え方から数を決める' },
-  weigh: { name: '石の重さ', mat: 'n', desc: '札を手がかりに重さを当てる' },
+  hue: { name: 'いろ水路', mat: 'w', desc: '色のちがう水を、同じ色の花へ' },
+  slide: { name: '穴あき水路', mat: 'n', desc: '穴を使ってタイルを動かし、水をつなぐ' },
+  deep: { name: '二重水路', mat: 'w', desc: '上下2枚の水路を、たて穴でつなぐ' },
+  cube: { name: '水の立方体', mat: 'l', desc: '6つの面をこえて、水をめぐらせる' },
+  moons: { name: 'ふたつの月', mat: 'l', desc: 'ちがう世界のぽたを、同時に家へ帰す' },
+  hbed: { name: 'ほたる花壇', mat: 's', desc: '消えたエリアを、花の数から読む' },
+  secret: { name: 'ひみつの道', mat: 'n', desc: '教えてもらえない決まりを見ぬいて、線を引く' },
 };
 
 export const GARDENS = [

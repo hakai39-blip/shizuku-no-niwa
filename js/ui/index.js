@@ -1,0 +1,10 @@
+import * as pipes from './pipes.js';
+import * as queens from './queens.js';
+import * as nonogram from './nonogram.js';
+import * as sort from './sort.js';
+import * as mines from './mines.js';
+import * as koto from './koto.js';
+import * as net from './net.js';
+import * as moons from './moons.js';
+import * as secret from './secret.js';
+export const UI = { pipes, queens, nonogram, sort, mines, koto, hbed: queens, hue: net, slide: net, deep: net, cube: net, moons, secret };

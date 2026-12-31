@@ -58,6 +58,6 @@ export function generate(d, rng) {
   }
   pool.sort((a, b) => a.moves - b.moves);
   best = pool[d % 2 < 1 ? 0 : pool.length - 1];
-  best.hidden = best.tubes.map(t => t.map((_, i) => i < t.length - 1 && rng() < q.hidden ? 1 : 0));
+  best.hidden = best.tubes.map(t => t.map((_, i) => i < t.length - 1 && rng() < q.hidden ? 1 : 0)); if (q.hidden && !best.hidden.flat().some(Boolean)) best.hidden[0][0] = 1; // 札で予告したので、最低1粒は隠す
   return best;
 }

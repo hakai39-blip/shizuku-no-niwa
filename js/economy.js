@@ -8,9 +8,12 @@ export const MODES = {
   normal: { name: 'ふつう', off: 0, mul: 1, grow: 1 },
   hard: { name: 'むずかしめ', off: 4, mul: 1.3, grow: 1.6 },
   gate: { name: '関門', off: 6, mul: 1.5, grow: 1.8 },
+  odd: { name: '超難問', off: 9, mul: 1.9, grow: 1.8 },
 };
 // はじめから遊べるパズルと、旅を1つ終えるごとに増えていく順番
-export const START = ['pipes', 'mines', 'queens'], ORDER = ['liar', 'koto', 'nonogram', 'latin', 'weigh', 'sort'];
+export const START = ['pipes', 'mines', 'queens'], ORDER = ['hue', 'koto', 'moons', 'secret', 'slide', 'nonogram', 'hbed', 'deep', 'sort', 'cube'];
+// 「超難問」になるパズル。旅の4つめから道に現れる
+export const ODD = ['hue', 'moons', 'secret', 'slide', 'hbed', 'deep', 'cube'];
 const WAVE = [0, 0.5, 1, -1, 0, 1.5]; // 緩急
 export const MAX_D = 40;
 export const BASE = { low: ['ひかえめ', -3], mid: ['ふつう', 0], high: ['高め', 5], top: ['とても高い', 10] };
@@ -27,7 +30,7 @@ export function newSave() {
 }
 
 export const targetD = (skill, mode, base = 'mid') => clamp(skill.r + WAVE[skill.n % WAVE.length] + MODES[mode].off + BASE[base][1], 0, MAX_D);
-export const parTime = (type, d) => ({ pipes: 25, queens: 35, nonogram: 40, sort: 40, mines: 45, koto: 60, liar: 45, latin: 55, weigh: 60 })[type] * (1 + d * 0.22);
+export const parTime = (type, d) => ({ pipes: 25, queens: 35, nonogram: 40, sort: 40, mines: 45, koto: 60, hue: 45, slide: 90, deep: 60, cube: 70, moons: 70, hbed: 60, secret: 90 })[type] * (1 + d * 0.22);
 export const reward = (d, mode, hints) => Math.round((12 + d * 1.1) * MODES[mode].mul * (hints ? 1 : 1.2));
 
 // 解いた結果で腕前を更新。速い・ヒントなしなら早く上がり、苦戦したら止まるか少し下がる
@@ -106,7 +109,7 @@ export function dailyProgress(save, type, hints, mode, free) {
     if (t.kind === 'type' && t.type === type) t.have++;
     else if (t.kind === 'step' && !free) t.have++;
     else if (t.kind === 'nohint' && !hints) t.have++;
-    else if (t.kind === 'hard' && (mode === 'hard' || mode === 'gate')) t.have++;
+    else if (t.kind === 'hard' && ['hard', 'gate', 'odd'].includes(mode)) t.have++;
     else if (t.kind === 'gate' && mode === 'gate') t.have++;
     else if (t.kind === 'variety' && !t.set.includes(type)) { t.set.push(type); t.have++; }
     if (t.have >= t.need) { done.push(t); save.mats.x += 1; }

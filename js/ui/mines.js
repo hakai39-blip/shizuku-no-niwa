@@ -1,6 +1,6 @@
 import { h, longPress } from './dom.js';
 import { sees, isDark, deduce, CLUES, GLOBALS } from '../gen/mines.js';
-const MARK = { basic: '', cross: '＋', far: '✛', heavy: '重', liar: '±1', parity: '', diff: '差' };
+const MARK = { basic: '', cross: '＋', far: '遠', heavy: '重', liar: '±1', parity: '', diff: '差' };
 const FLY = '<svg viewBox="-50 -50 100 100"><circle r="34" class="aura"/><ellipse cx="-13" cy="-8" rx="17" ry="10" transform="rotate(35)" class="wing"/><ellipse cx="13" cy="-8" rx="17" ry="10" transform="rotate(-35)" class="wing"/><ellipse cy="-4" rx="8" ry="13" class="bod"/><ellipse cy="13" rx="9" ry="12" class="lit"/></svg>';
 export function mount(el, p, st, api) {
   const n = p.n, N = n * n, s = st || { open: p.given.slice(), flag: [], bad: [] }, hist = [], shade = p.rules.clue.some(k => k === 'heavy' || k === 'diff'); let over = false, pen = 1, plan = null, timer = 0;

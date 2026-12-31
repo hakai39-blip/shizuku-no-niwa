@@ -22,7 +22,7 @@ export const countSolutions = (n, reg) => solutions(n, reg, 2).length;
 const attacks = (n, reg, a, b) => {
   if (a === b) return false;
   const ar = Math.floor(a / n), ac = a % n, br = Math.floor(b / n), bc = b % n;
-  return ar === br || ac === bc || reg[a] === reg[b] || (Math.abs(ar - br) < 2 && Math.abs(ac - bc) < 2);
+  return ar === br || ac === bc || (reg[a] === reg[b] && reg[a] >= 0) || (Math.abs(ar - br) < 2 && Math.abs(ac - bc) < 2);
 };
 
 // 人間の解き方をまねて採点する。解けなければ null
@@ -93,7 +93,7 @@ const adj = (n, i) => {
   return o;
 };
 
-function candidate(n, rng) {
+export function candidate(n, rng) {
   let sol;
   do { sol = rng.shuffle([...Array(n).keys()]); } while (sol.some((c, i) => i && Math.abs(c - sol[i - 1]) < 2));
   const reg = new Array(n * n).fill(-1), front = [];

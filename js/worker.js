@@ -1,12 +1,3 @@
 import { makeRng } from './rng.js';
-import * as pipes from './gen/pipes.js';
-import * as queens from './gen/queens.js';
-import * as nonogram from './gen/nonogram.js';
-import * as sort from './gen/sort.js';
-import * as mines from './gen/mines.js';
-import * as liar from './gen/liar.js';
-import * as weigh from './gen/weigh.js';
-import * as latin from './gen/latin.js';
-import * as koto from './gen/koto.js';
-const G = { pipes, queens, nonogram, sort, mines, liar, weigh, latin, koto };
-onmessage = async e => { const { id, type, d, seed, opt } = e.data; try { postMessage({ id, puzzle: await G[type].generate(d, makeRng(seed), opt) }); } catch (x) { postMessage({ id, error: String(x) }); } };
+import { GEN } from './gen/index.js';
+onmessage = async e => { const { id, type, d, seed, opt } = e.data; try { postMessage({ id, puzzle: await GEN[type].generate(d, makeRng(seed), opt) }); } catch (x) { postMessage({ id, error: String(x) }); } };

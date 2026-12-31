@@ -56,6 +56,7 @@ export class Garden {
     };
   }
   resize() {
+    if (this.over) return this.over.resize();
     const w = this.canvas.clientWidth, h = this.canvas.clientHeight; if (!w || !h) return;
     this.r.setSize(w, h, false); this.cam.aspect = w / h; this.cam.updateProjectionMatrix(); this.frame1();
   }
@@ -213,7 +214,7 @@ export class Garden {
   }
   start() { if (this.running) return; this.running = true; this.last = 0; const loop = t => { if (!this.running) return; requestAnimationFrame(loop); if (t - this.last < (this.low ? 48 : 30)) return; const dt = Math.min(0.1, (t - this.last) / 1000); this.last = t; if (!document.hidden) this.frame(dt); }; requestAnimationFrame(loop); }
   stop() { this.running = false; }
-  frame1() { if (this.data) this.frame(0); }
+  frame1() { if (this.data && !this.over) this.frame(0); }
   frame(dt) {
     this.time.value += dt; const T = this.time.value, v = this.view;
     if (this.autoSpin && !this.ptr?.size) v.yaw += dt * 0.05;
