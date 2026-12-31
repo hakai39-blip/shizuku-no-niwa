@@ -20,7 +20,7 @@ export function explore(p, from, stop) { // 幅優先。stop(pos) が真なら�
 }
 export const solve = (p, pos) => explore(p, pos, a => won(p, a));
 export function generate(d, rng, opt = {}) {
-  const R = opt.rules || pickRules(d, rng, opt), K = R.maps.length, w = opt.mini ? 4 : K === 3 ? 5 : clamp(4 + Math.floor(d / 9), 4, 7), h = opt.mini ? 4 : K === 3 ? 4 : clamp(5 + Math.floor(d / 14), 5, 7), N = w * h, want = opt.mini ? 5 : Math.round(7 + d * 0.9); let best = null;
+  const R = opt.rules || pickRules(d, rng, opt), K = R.maps.length, w = opt.mini ? 4 : K === 3 ? 5 : clamp(4 + Math.floor(d / 9), 4, 7), h = opt.mini ? 4 : K === 3 ? 4 : clamp(5 + Math.floor(d / 14), 5, 7), N = w * h, want = opt.mini ? 5 : Math.round(4 + d * 0.98); let best = null;
   for (let t = 0; t < (K === 3 ? 14 : 40); t++) {
     const worlds = R.maps.map((map, k) => { const c = rng.shuffle([...Array(N).keys()]), take = n => c.splice(0, n), D = R.door; return { map, wall: take(Math.round(N * (0.15 + rng() * 0.13))), pit: R.pit ? take(1 + rng.int(2)) : [], ice: R.ice ? take(Math.round(N * 0.16)) : [], btn: D && k < K - (K === 2 ? 1 : 0) ? take(2) : [], door: D && k > 0 ? take(3) : [], start: take(1)[0], goal: 0 }; });
     const p = { w, h, worlds, rules: R }, all = explore(p, worlds.map(W => W.start)); if (all.length < 8) continue;

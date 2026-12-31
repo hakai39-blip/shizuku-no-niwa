@@ -1,5 +1,5 @@
 // オフラインでも遊べるように全ファイルを保存。更新時は V を上げる。
-const V = 'shizuku-6';
+const V = 'shizuku-7';
 const F = ['./', 'index.html', 'style.css', 'manifest.webmanifest', 'vendor/three.module.min.js', 'icons/icon.svg', 'icons/icon-192.png', 'icons/icon-512.png',
   ...['main', 'rng', 'catalog', 'economy', 'garden', 'items3d', 'make', 'worker', 'audio', 'gen/pipes', 'gen/queens', 'gen/nonogram', 'gen/sort', 'gen/mines', 'gen/net', 'gen/moons', 'gen/hbed', 'gen/secret', 'gen/index', 'worldmap', 'gen/koto', 'gen/koto-levels', 'rules', 'trail', 'guide', 'tutorial', 'ui/mines', 'ui/koto', 'ui/net', 'ui/moons', 'ui/secret', 'ui/index', 'ui/dom', 'ui/pipes', 'ui/queens', 'ui/nonogram', 'ui/sort'].map(f => `js/${f}.js`)];
 self.addEventListener('install', e => e.waitUntil(caches.open(V).then(c => c.addAll(F.map(f => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));

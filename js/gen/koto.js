@@ -36,7 +36,7 @@ export function solve(L, from, limit = 60000) {
   return null;
 }
 export async function generate(d, rng, opt = {}) {
-  const { LEVELS } = await import('./koto-levels.js'), c = Math.min(LEVELS.length - 1, d / 36 * LEVELS.length), done = new Set(opt.skip || []);
+  const { LEVELS } = await import('./koto-levels.js'); if (opt.id != null) return { ...LEVELS[opt.id], id: opt.id }; const c = Math.min(LEVELS.length - 1, d / 36 * LEVELS.length), done = new Set(opt.skip || []);
   const all = LEVELS.map((L, i) => ({ ...L, id: i })).filter(L => !done.has(L.id)), src = all.length ? all : LEVELS.map((L, i) => ({ ...L, id: i }));
   src.sort((a, b) => Math.abs(a.id - c) - Math.abs(b.id - c)); return rng.pick(src.slice(0, 5));
 }

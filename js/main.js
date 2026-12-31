@@ -25,6 +25,7 @@ function normalize(o) {
   for (const g of s.gardens) for (const k in g.cells) if (!ITEM[g.cells[k]?.id] || !/^-?\d,-?\d$/.test(k)) delete g.cells[k];
   for (const k in s.inv) if (!ITEM[k]) delete s.inv[k];
   if (!s.gardens[s.cur]) s.cur = 0;
+  if (o.bal !== 2) { s.bal = 2; if (s.trail) s.trail.layers.forEach((L, l) => L.forEach((x, i) => { if (l < s.trail.pos || s.plays[`t${l}_${i}`]) return; const n = s.skill[x.t]?.n || 0; if (['hard', 'odd'].includes(x.k) && n < (x.k === 'odd' ? 4 : 3)) { x.k = n ? 'normal' : 'easy'; x.o = false; } x.d = null; })); } // 難しさの見直しを、進行中の旅にも反映
   if (s.trail) { let k = 0; for (const L of s.trail.layers) for (const x of L) if (!UI[x.t]) { const f = s.open.filter(t => !L.some(y => y.t === t)); x.t = (f.length ? f : s.open)[k++ % (f.length || s.open.length)]; x.d = null; } } // なくなったパズルの場所は、別のパズルに置きかえる
   return s;
 }
@@ -214,25 +215,25 @@ let playing = null, token = 0;
 // o = {slot, type, d, mode, seed, mat, node, free} または {tut:true, type, then}
 async function play(o) {
   const my = ++token, el = $('#puzzle'), type = o.type; hush(); $('#toast').classList.remove('on'); if (tray) closeTray(); hideBar(); garden.stop(); if (mapOn) { map.stop(); garden.over = map; } app.classList.add('inp'); el.hidden = false; el.dataset.t = type; playing = { type };
-  if (!o.tut && !save.seen['t_' + type]) { save.seen['t_' + type] = 1; store(); if (!save.skill[type].n) o = { tut: true, type, then: o }; }
-  let c = o.tut ? null : save.plays[o.slot]; const P = PUZZLES[type], title = h('b', {}), info = h('small', {}), rules = h('div', { class: 'rules', onclick: () => rules.classList.toggle('mini') }), coach = h('div', { class: 'coach', hidden: true }), area = h('div', { class: 'pb' }, h('div', { class: 'load' }, h('span', { class: 'gf', html: pota('think') }), '問題をつくっています…')), tools = h('div', { class: 'pt-tools' });
+  if (!o.tut && !o.dbg && !save.seen['t_' + type]) { save.seen['t_' + type] = 1; store(); if (!save.skill[type].n) o = { tut: true, type, then: o }; }
+  let c = o.tut || o.dbg ? null : save.plays[o.slot]; const P = PUZZLES[type], title = h('b', {}), info = h('small', {}), rules = h('div', { class: 'rules', onclick: () => rules.classList.toggle('mini') }), coach = h('div', { class: 'coach', hidden: true }), area = h('div', { class: 'pb' }, h('div', { class: 'load' }, h('span', { class: 'gf', html: pota('think') }), '問題をつくっています…')), tools = h('div', { class: 'pt-tools' });
   const act = (ic, t, f) => h('button', { onclick: f }, icon(ic), t); let ui = null, won = false, ro = null, si = 0;
   const touch = () => { const n = Date.now(); if (c) c.sec += Math.min(60, (n - playing.at) / 1000); playing.at = n; };
   const keep = () => { if (won || !c || !ui) return; if (o.tut) return teach(); touch(); c.st = ui.state(); store(); };
   const foot = h('div', { class: 'pf' }, act('undo', 'もどす', () => { if (!ui || won) return; if (ui.undo() === false) toast('これ以上もどせません'); else sfx('mark'); keep(); }), act('redo', '最初から', () => ui && !won && ask('最初からやり直しますか？', 'この問題の盤面を、はじめの状態に戻します。', 'やり直す', () => { ui.restart(); keep(); })),
     o.tut ? act('skip', '練習をとばす', () => leave(true)) : act('bulb', 'ヒント', () => { if (!ui || won) return; const m = ui.hint(); if (m === false) return; if (!m.free) c.hints++; sfx('hint'); toast(m.t || m, 4200); keep(); }),
-    o.tut ? null : act('skip', 'べつの問題', () => ui && !won && ask('べつの問題にしますか？', '少しやさしい問題になります。', 'かえる', () => { E.giveUp(save.skill[type]); delete save.plays[o.slot]; if (o.node != null) { const x = save.trail.layers[save.trail.pos][o.node]; x.d = o.d = Math.max(0, x.d - 1.5); x.s = o.seed = (Math.random() * 2 ** 31) | 0; } else { o.d = Math.max(0, o.d - 1.5); o.seed = null; } store(); playing.close(true); play({ ...o, cont: false }); })));
-  playing.close = (again, toGarden) => { keep(); ro?.disconnect(); ui?.destroy?.(); token++; if (!again) { el.hidden = true; el.replaceChildren(); app.classList.remove('inp'); playing = null; if (mapOn && !toGarden) trailMap(); else leaveMap(); } };
+    o.dbg ? act('skip', '答えを見る', () => { if (ui && !won) ui.solve(); }) : o.tut ? null : act('skip', 'べつの問題', () => ui && !won && ask('べつの問題にしますか？', '少しやさしい問題になります。', 'かえる', () => { E.giveUp(save.skill[type]); delete save.plays[o.slot]; if (o.node != null) { const x = save.trail.layers[save.trail.pos][o.node]; x.d = o.d = Math.max(0, x.d - 1.5); x.s = o.seed = (Math.random() * 2 ** 31) | 0; } else { o.d = Math.max(0, o.d - 1.5); o.seed = null; } store(); playing.close(true); play({ ...o, cont: false }); })));
+  playing.close = (again, toGarden) => { keep(); ro?.disconnect(); ui?.destroy?.(); token++; if (!again) { el.hidden = true; el.replaceChildren(); app.classList.remove('inp'); playing = null; if (o.dbg || o.then?.dbg) { leaveMap(); debugMenu(); } else if (mapOn && !toGarden) trailMap(); else leaveMap(); } };
   playing.keep = keep; const leave = skip => { playing.close(true); if (o.then) play(o.then); else playing.close(); };
   const help = () => { const L = open([h('h2', {}, P.name + 'のあそびかた'), rulesOf(type, c.p).map(r => h('div', { class: 'exam' }, r.fig ? h('div', { class: 'fig', html: r.fig }) : null, rcard(r))), h('ul', { class: 'how' }, UI[type].help(c.p).map(t => h('li', {}, t))), h('div', { class: 'row fill' }, o.tut ? null : btn('練習問題', () => { L.close(); playing.close(true); play({ tut: true, type, then: o }); }, 'sec'), btn('とじる', () => L.close()))], { mid: true }); };
   el.replaceChildren(h('div', { class: 'ph' }, h('button', { class: 'rb', 'aria-label': '庭へもどる', onclick: () => playing.close() }, icon('back')), h('div', {}, title, info), h('button', { class: 'rb', 'aria-label': 'あそびかた', onclick: () => c && help() }, icon('help'))), rules, coach, area, tools, foot);
   title.textContent = P.name; let steps = null;
   if (o.tut) { const T = tutorial(type); steps = T.steps; c = { p: T.p, st: null, hints: 0, miss: 0, sec: 0, d: 0 }; }
   else if (!c) {
-    try { const skip = type === 'koto' ? save.koto : []; const p = await make(type, o.d, o.seed ?? (Math.random() * 2 ** 32) >>> 0, { skip, odd: !!o.odd }); if (my !== token) return; c = save.plays[o.slot] = { type, d: o.d, mode: o.mode, mat: o.mat, node: o.node, free: !!o.free, p, st: null, hints: 0, miss: 0, sec: 0 }; store(); }
+    try { const skip = type === 'koto' && !o.dbg ? save.koto : []; const p = await make(type, o.d, o.seed ?? (Math.random() * 2 ** 32) >>> 0, { skip, odd: !!o.odd, id: o.id }); if (my !== token) return; c = { type, d: o.d, mode: o.mode, mat: o.mat, node: o.node, free: !!o.free, p, st: null, hints: 0, miss: 0, sec: 0 }; if (!o.dbg) { save.plays[o.slot] = c; store(); } }
     catch (e) { console.error(e); if (my === token) area.replaceChildren(h('p', {}, '問題をつくれませんでした。もどって、もう一度ためしてください。')); return; }
   }
-  playing.at = Date.now(); title.textContent = o.tut ? P.name + 'の練習' : `${P.name} Lv${Math.floor(c.d) + 1}`; { const rs = o.tut ? [] : rulesOf(type, c.p); rules.replaceChildren(...rs.map(rcard)); rules.classList.toggle('mini', rs.length > 2 || (rs.length > 1 && innerHeight < 720)); }
+  playing.at = Date.now(); title.textContent = o.tut ? P.name + 'の練習' : `${P.name} ${o.id != null ? '面' + (o.id + 1) : 'Lv' + (Math.floor(c.d) + 1)}`; { const rs = o.tut ? [] : rulesOf(type, c.p); rules.replaceChildren(...rs.map(rcard)); rules.classList.toggle('mini', rs.length > 2 || (rs.length > 1 && innerHeight < 720)); }
   area.replaceChildren(); area.classList.toggle('scroll', !!UI[type].scroll);
   const fit = () => { if (!area.clientHeight) return; const [w, hh, dir] = UI[type].size(c.p, area.clientWidth - 22, area.clientHeight - 24), s = Math.floor(Math.min((area.clientWidth - 22) / w, (area.clientHeight - 24) / hh, type === 'sort' ? 58 : UI[type].cap?.(c.p) || 76) * 2) / 2; area.dataset.dir = dir || ''; area.style.setProperty('--c', Math.max(16, s) + 'px'); };
   // 練習: 光らせて、条件を満たしたら次へ
@@ -241,6 +242,7 @@ async function play(o) {
   const win = () => {
     if (!ui) { early = true; return; } if (won) return; won = true; sfx('win'); buzz([20, 40, 30]);
     if (o.tut) { const first = !save.seen['r_' + type]; if (first) { save.seen['r_' + type] = 1; save.mats[P.mat] += 10; store(); } setTimeout(() => { if (my !== token) return; coach.hidden = true; const L = open([h('span', { class: 'gf bigf', html: pota('joy') }), h('h2', {}, 'ばっちり！'), first ? h('div', { class: 'big' }, icon(P.mat), '+10') : null, h('p', { class: 'sub' }, 'あそびかたは、右上の「？」でいつでも見られます。'), btn(o.then ? '本番へ' : 'とじる', () => { L.close(); leave(); })], { mid: true, lock: true }); }, 900); return; }
+    if (o.dbg) { setTimeout(() => { if (my !== token) return; const nx = o.id != null ? o.id < KOTO_N - 1 : c.d < 40, again = x => { L.close(); playing.close(true); Object.assign(DB, x); debugPlay(); }, L = open([h('h2', {}, 'できました'), h('p', { class: 'sub' }, 'デバッグ中なので、記録と素材は変わりません。'), ui.after?.(), h('div', { class: 'row fill' }, btn('もどる', () => { L.close(); playing.close(); }, 'sec'), btn('別の問題', () => again(o.id != null ? { id: Math.floor(Math.random() * KOTO_N) } : { seed: newSeed() }), 'sec')), nx ? btn('つぎのLvへ', () => again(o.id != null ? { id: o.id + 1 } : { d: Math.floor(c.d) + 1, seed: newSeed() })) : null], { mid: true, lock: true }); }, 950); return; }
     touch(); const pen = c.hints + (c.miss || 0), r = c.free ? freeR(E.reward(c.d, c.mode, pen)) : E.reward(c.d, c.mode, pen), before = Math.floor(save.skill[type].r);
     E.gain(save.mats, { [c.mat]: r }); E.updateSkill(save.skill[type], type, c.d, c.mode, c.sec, pen); save.solved++; if (type === 'koto') save.koto = [...save.koto.filter(i => i !== c.p.id), c.p.id].slice(-150);
     checkDay(); const x0 = save.mats.x, did = E.dailyProgress(save, type, pen, c.mode, c.free), stars = save.mats.x - x0; let fin = null; delete save.plays[o.slot];
@@ -250,12 +252,30 @@ async function play(o) {
       h('div', { class: 'row fill' }, btn('庭へ', () => { L.close(); if (fin) queue.push({ type: 'trail', ...fin }); playing.close(false, true); }, 'sec'), btn(fin ? '宝箱をあける' : c.free ? 'もう1問' : '旅をつづける', () => { L.close(); if (c.free) { playing.close(true); play({ ...o, d: E.targetD(save.skill[type], o.mode, save.opt.base), seed: null }); } else { if (fin) queue.push({ type: 'trail', ...fin }); mapOn = true; playing.close(); } }))], { mid: true, lock: true }); }, 950);
   };
   ui = UI[type].mount(area, c.p, c.st, { win, toast, sfx, buzz, opt: save.opt, img: k => garden.thumb('a', k), miss: () => { c.miss = (c.miss || 0) + 1; }, info: t => { info.textContent = t; }, change: keep, tools: x => tools.replaceChildren(x) });
-  playing.ui = ui; playing.c = c; fit(); if (!o.tut) examples(type, c.p); ro = new ResizeObserver(fit); ro.observe(area); teach(); if (early) win();
+  playing.ui = ui; playing.c = c; fit(); if (!o.tut) examples(type, c.p, o.dbg); ro = new ResizeObserver(fit); ro.observe(area); teach(); if (early) win();
 }
 // はじめて出会う条件は、例の絵つきで紹介する
-function examples(type, p) {
-  const rs = rulesOf(type, p).filter(r => r.fig && !save.seen['k_' + r.key]); if (!rs.length) return; for (const r of rs) save.seen['k_' + r.key] = 1; store();
+const dseen = {};
+function examples(type, p, dbg) {
+  const rs = rulesOf(type, p).filter(r => r.fig && !(dbg ? dseen : save.seen)['k_' + r.key]); if (!rs.length) return; for (const r of rs) (dbg ? dseen : save.seen)['k_' + r.key] = 1; store();
   const L = open([h('span', { class: 'gf', html: pota('think') }), h('h2', {}, 'はじめての条件だよ'), rs.map(r => h('div', { class: 'exam' }, h('div', { class: 'fig', html: r.fig }), rcard(r))), h('p', { class: 'sub' }, '右上の「？」で、いつでも見直せます。'), btn('わかった', () => L.close())], { mid: true });
+}
+// ---- デバッグ: 全パズルの全レベルを、記録を変えずに遊ぶ ----
+const KOTO_N = 514, newSeed = () => Math.floor(Math.random() * 1e6), DB = { type: 'pipes', d: 0, odd: false, seed: 1, id: 0 };
+function debugPlay() { const k = DB.type === 'koto'; play({ dbg: true, slot: 'dbg', type: DB.type, d: k ? 0 : DB.d, mode: 'normal', mat: 'w', free: true, seed: DB.seed, odd: DB.odd && E.ODD.includes(DB.type), id: k ? DB.id : null }); }
+function debugMenu() {
+  const body = h('div', { style: 'display:grid;gap:12px' }), L = open([head('デバッグ', () => L.close()), h('p', { class: 'sub' }, 'まだ出会っていないパズルも、全レベル遊べます。記録・素材・腕前は変わりません。'), body]);
+  const draw = () => {
+    const k = DB.type === 'koto', key = k ? 'id' : 'd', max = k ? KOTO_N - 1 : 40, can = E.ODD.includes(DB.type), val = h('b', { class: 'dval' }), rs = h('div', { class: 'tags' }), num = h('input', { type: 'number', inputmode: 'numeric', min: 0, max: 999999, value: DB.seed, 'aria-label': '問題番号', onchange: e => { DB.seed = Math.max(0, Math.min(999999, Math.floor(+e.target.value) || 0)); show(); } });
+    const show = () => { val.textContent = k ? `${DB.id + 1}面 / ${KOTO_N}` : `Lv${DB.d + 1} / 41`; range.value = DB[key]; num.value = DB.seed; const l = k ? [] : preview(DB.type, DB.d, DB.seed, DB.odd && can); rs.replaceChildren(...(l.length ? l.map(x => h('span', {}, x.name)) : [h('small', { class: 'sub' }, k ? '数が大きいほど難しくなります' : '特別な条件なし')])); };
+    const range = h('input', { type: 'range', min: 0, max, value: DB[key], 'aria-label': k ? '面' : 'レベル', oninput: e => { DB[key] = +e.target.value; show(); } }), step = v => h('button', { class: 'dstep', 'aria-label': (v > 0 ? '+' : '') + v, onclick() { DB[key] = Math.max(0, Math.min(max, DB[key] + v)); show(); } }, (v > 0 ? '+' : '−') + Math.abs(v));
+    body.replaceChildren(...[h('div', { class: 'dts' }, E.TYPES.map(t => h('button', { class: 'dt', 'aria-pressed': String(t === DB.type), onclick() { DB.type = t; draw(); } }, h('span', { class: 'nd ' + t }, h('span', { class: 'art', html: ART[t] })), PUZZLES[t].name))),
+      h('div', { class: 'opt col' }, h('div', { class: 'dlv' }, val, h('span', {}, step(-10), step(-1), step(1), step(10))), range, rs),
+      can ? h('div', { class: 'opt' }, h('div', {}, h('b', {}, '超難問にする'), h('small', {}, 'しくみを強制的に組み合わせます')), h('button', { class: 'sw2', role: 'switch', 'aria-label': '超難問にする', 'aria-checked': String(DB.odd), onclick() { DB.odd = !DB.odd; draw(); } }, h('i'))) : null,
+      k ? null : h('div', { class: 'opt' }, h('div', {}, h('b', {}, '問題番号'), h('small', {}, '同じ番号・同じLvなら、同じ問題が出ます')), h('span', { class: 'dnum' }, num, h('button', { class: 'dstep', onclick() { DB.seed = newSeed(); show(); } }, 'ランダム'))),
+      h('div', { class: 'row fill' }, btn('練習問題', () => { L.close(); while (layers.length) layers.at(-1).close(); play({ tut: true, type: DB.type, then: { dbg: true, slot: 'dbg', type: DB.type, d: DB.d, mode: 'normal', mat: 'w', free: true, seed: DB.seed, odd: DB.odd && can, id: k ? DB.id : null } }); }, 'sec'), btn('このLvで遊ぶ', () => { L.close(); while (layers.length) layers.at(-1).close(); debugPlay(); }))].filter(Boolean));
+    show();
+  }; draw();
 }
 // 庭へ戻ったとき: 案内の続き → お知らせ
 function home() { if (playing || layers.length || mapOn) return; if (save.intro === 1 && save.solved > 0) { save.intro = 2; store(); talk([{ t: 'おつかれさま！ 素材が手に入ったね。', m: 'joy' }, { t: '「かざる」から飾りをえらんで、島に置いてみよう。', at: '#nav button:last-child' }]).then(next); return; } next(); }
@@ -271,7 +291,7 @@ function advice() {
 async function intro() {
   if (save.intro) return; const fresh = !save.solved && G() && !Object.keys(save.gardens[0].cells).length;
   if (!fresh) { save.intro = 3; store(); await talk([{ t: 'はじめまして！ ぼくは「ぽた」。今日からきみの案内役だよ。', m: 'joy' }, { t: 'パズルは「旅」になったんだ。分かれ道を選んで進むと、新しいパズルに出会えるよ。', at: '#nav .main' }, '分からないことがあったら、左下のぼくか「？」をタップしてね。']); return; }
-  const a = await talk([{ t: 'はじめまして！ ぼくは「ぽた」。このかわいた島の、最後のひとしずく。', m: 'smile' }, 'パズルを解いて素材を集めて、いっしょにこの島をきれいな庭にしてほしいんだ。', { t: 'ところで、パズルは得意？ 問題の難しさを合わせるね。', m: 'think', pick: [['はじめて・ひさしぶり', 0], ['けっこう好き', 5], ['むずかしいのが好き', 11]] }]);
+  const a = await talk([{ t: 'はじめまして！ ぼくは「ぽた」。このかわいた島の、最後のひとしずく。', m: 'smile' }, 'パズルを解いて素材を集めて、いっしょにこの島をきれいな庭にしてほしいんだ。', { t: 'ところで、パズルは得意？ 問題の難しさを合わせるね。', m: 'think', pick: [['はじめて・ひさしぶり', 0], ['けっこう好き', 1.5], ['むずかしいのが好き', 4]] }]);
   for (const t of E.TYPES) save.skill[t].r = Math.max(save.skill[t].r, a || 0); save.trail = null; ensureTrail(save); save.intro = 1; store(); if (!playing) await talk([{ t: 'わかった！ それじゃあ、さっそく旅に出よう。', m: 'joy', at: '#nav .main' }]);
 }
 
@@ -296,12 +316,12 @@ function settings() {
     btn('ぽたの案内をもう一度きく', () => { L.close(); talk([{ t: '「旅」で分かれ道を選んで、パズルを解くと素材がもらえるよ。', at: '#nav .main' }, { t: 'もらった素材で、島に飾りを置こう。', at: '#nav button:last-child' }, { t: '見つけた風景や動物は「図鑑」にのこるよ。', at: '#nav button:first-child' }, { t: '庭のレベルはここ。タップすると、ほかの庭へも行けるよ。', at: '.gname' }]); }, 'sec'),
     h('h3', {}, '記録のひきつぎ'), h('p', { class: 'sub' }, '記録はこの端末のブラウザの中だけに保存されます。機種変更の前や、ときどきの控えとして、コードをコピーしておくと安心です。'), ta,
     h('div', { class: 'row fill' }, btn('コードを出す', async () => { ta.value = enc({ ...save, plays: {} }); ta.select(); try { await navigator.clipboard.writeText(ta.value); toast('コピーしました'); } catch { toast('コードを長押ししてコピーしてください'); } }, 'sec'),
-      btn('読みこむ', () => { let s; try { s = normalize(dec(ta.value)); } catch { return toast('コードを読みとれませんでした'); } ask('記録を置きかえますか？', `いまの記録は消えて、コードの記録（${s.days}日・${s.solved}問）になります。`, '置きかえる', () => { save = s; checkDay(); ensureTrail(save); store(); setOpt(); garden.quality(save.opt.gfx); L.close(); showGarden(); toast('読みこみました'); }); }, 'sec'))]);
+      btn('読みこむ', () => { let s; try { s = normalize(dec(ta.value)); } catch { return toast('コードを読みとれませんでした'); } ask('記録を置きかえますか？', `いまの記録は消えて、コードの記録（${s.days}日・${s.solved}問）になります。`, '置きかえる', () => { save = s; checkDay(); ensureTrail(save); store(); setOpt(); garden.quality(save.opt.gfx); L.close(); showGarden(); toast('読みこみました'); }); }, 'sec')), h('button', { class: 'lnk', onclick() { L.close(); debugMenu(); } }, 'デバッグ（全レベルを遊ぶ）')]);
 }
 function helpCenter(openAt) {
   const D = (t, ...c) => h('details', { open: t === openAt }, h('summary', {}, t), h('div', {}, c)), p = t => h('p', {}, t);
   const L = open([head('ヘルプ', () => L.close()), h('div', { class: 'helps' },
-    D('旅', p('分かれ道を選びながら、下から上へ進みます。1か所のパズルを解くと1歩進み、つぎの行き先を選べます。'), p('地図は指でなぞると前後に動き、2本指で拡大・縮小できます。終えた旅の道も、うしろに残っています。'), p('「難」の道は手ごわいぶん、素材が多め。「関門」をこえると宝箱が開き、新しいパズルに出会えます。'), p('「超難」は、しくみを組み合わせた一番の難問。4つめの旅から現れ、素材は約2倍です。別の道も選べます。'), p('途中でやめても、そのパズルのつづきから再開できます。')),
+    D('旅', p('分かれ道を選びながら、下から上へ進みます。1か所のパズルを解くと1歩進み、つぎの行き先を選べます。'), p('地図は指でなぞると前後に動き、2本指で拡大・縮小できます。終えた旅の道も、うしろに残っています。'), p('「難」の道は手ごわいぶん、素材が多め。「関門」をこえると宝箱が開き、新しいパズルに出会えます。'), p('「超難」は、しくみを組み合わせた一番の難問。6つめの旅から、慣れたパズルに現れ、素材は約2倍です。別の道も選べます。'), p('途中でやめても、そのパズルのつづきから再開できます。')),
     D('素材と庭', p('しずく・たね・ひかり・すなは、パズルを解くともらえます。どれがもらえるかは、地図の丸の下の印で分かります。'), p('星のかけらは、おねがい・関門・庭のレベルアップ・風景の発見でもらえます。'), p('飾りはタップすると、動かす・回す・しまうが選べます。しまった飾りは無料で置き直せます。同じ物ばかり置くと、景観は上がりにくくなります。'), p('庭がLv7になると、つぎの庭へ行けます。')),
     D('難しさとヒント', p('難しさは、解いた速さとヒントやミスの数で、パズルごとに自動で変わります。設定の「難しさ」で基準を動かせます。'), p('ヒントは何度でも使えます。ノーヒント・ノーミスだと素材が2割増えます。'), p('行きづまったら「べつの問題」で、少しやさしい問題に変えられます。')),
     h('h3', {}, 'パズルのあそびかた'), E.TYPES.map(t => save.open.includes(t) ? D(PUZZLES[t].name, h('ul', { class: 'how' }, UI[t].help(tutorial(t).p).map(x => h('li', {}, x))), btn('練習問題をとく', () => { L.close(); while (layers.length) layers.at(-1).close(); play({ tut: true, type: t }); }, 'sec')) : null), save.open.length < E.TYPES.length ? h('div', { class: 'lockd' }, `あと${E.TYPES.length - save.open.length}種類のパズルに、旅の先で出会えます`) : null,

@@ -60,7 +60,7 @@ export function generate(type, d, rng, opt = {}) {
     if (R.axis) { p.twin = new Array(N).fill(0); rng.shuffle([...Array(B).keys()]).slice(0, clamp(2 + Math.floor(d / 7), 2, 7)).forEach((c, k) => { p.twin[c] = p.twin[c + B] = k + 1; }); }
     if (!solved(p, { t: sol, id: p.id })) continue;
     const s = { t: null, id: p.id.slice() }, pr = {}; s.t = sol.map((x, i) => { const t = p.twin?.[i]; return rot(x, opt.mini && type === 'slide' ? 0 : t ? (pr[t] ??= rng.int(4)) : rng.int(4)); });
-    if (type === 'slide') { p.seq = []; let last = -1; const k = opt.mini ? 2 : 6 + Math.round(d * 2.2); for (let q = 0; q < k; q++) { const h = s.id.indexOf(-1), o = [0, 1, 2, 3].map(x => nb(p, h, x)?.[0]).filter(x => x != null && x !== last && !p.src.some(y => y.i === x)); if (!o.length) break; const i = rng.pick(o); slide(p, s, i); last = h; p.seq.unshift(h); } if (p.seq.length < 2 || s.id.every((v, i) => v === p.id[i])) continue; }
+    if (type === 'slide') { p.seq = []; let last = -1; const k = opt.mini ? 2 : 2 + Math.round(d * 2.3); for (let q = 0; q < k; q++) { const h = s.id.indexOf(-1), o = [0, 1, 2, 3].map(x => nb(p, h, x)?.[0]).filter(x => x != null && x !== last && !p.src.some(y => y.i === x)); if (!o.length) break; const i = rng.pick(o); slide(p, s, i); last = h; p.seq.unshift(h); } if (p.seq.length < 2 || s.id.every((v, i) => v === p.id[i])) continue; }
     p.goal = p.id; p.id = s.id; p.start = s.t; if (solved(p, start(p))) continue; return p;
   }
   return generate(type, Math.max(0, d - 4), rng, { ...opt, rules: R });

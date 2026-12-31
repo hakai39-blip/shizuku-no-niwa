@@ -12,7 +12,7 @@ export const MODES = {
 };
 // はじめから遊べるパズルと、旅を1つ終えるごとに増えていく順番
 export const START = ['pipes', 'mines', 'queens'], ORDER = ['hue', 'koto', 'moons', 'secret', 'slide', 'nonogram', 'hbed', 'deep', 'sort', 'cube'];
-// 「超難問」になるパズル。旅の4つめから道に現れる
+// 「超難問」になるパズル。旅の6つめから、4問以上解いたパズルで道に現れる
 export const ODD = ['hue', 'moons', 'secret', 'slide', 'hbed', 'deep', 'cube'];
 const WAVE = [0, 0.5, 1, -1, 0, 1.5]; // 緩急
 export const MAX_D = 40;
@@ -25,11 +25,16 @@ export function newSave() {
     gardens: GARDENS.map(() => ({ land: 0, cells: {} })),
     inv: {}, scenes: [], best: GARDENS.map(() => 1), rewarded: GARDENS.map(() => 1),
     skill: Object.fromEntries(TYPES.map(t => [t, { r: 0, n: 0 }])),
-    daily: null, days: 0, solved: 0, plays: {}, time: 'auto', seen: {}, opt: newOpt(), trail: null, trails: 0, open: START.slice(), koto: [], intro: 0,
+    daily: null, days: 0, solved: 0, plays: {}, time: 'auto', seen: {}, opt: newOpt(), trail: null, trails: 0, bal: 2, open: START.slice(), koto: [], intro: 0,
   };
 }
 
-export const targetD = (skill, mode, base = 'mid') => clamp(skill.r + WAVE[skill.n % WAVE.length] + MODES[mode].off + BASE[base][1], 0, MAX_D);
+// そのパズルを解いた数が少ないうちは、腕前や「難」「関門」の上乗せを弱め、1問ごとに2Lvずつしか上がらないようにする
+export function targetD(skill, mode, base = 'mid') {
+  const { r, n } = skill, warm = Math.min(1, n / 6), off = MODES[mode].off, up = Math.min(1, 0.25 + r / 18) * warm, b = BASE[base][1];
+  const d = r * (0.4 + 0.6 * warm) + WAVE[n % WAVE.length] * warm + (off > 0 ? off * up : off) + b;
+  return clamp(n < 6 ? Math.min(d, 0.9 + n * 2 + Math.max(0, b)) : d, 0, MAX_D);
+}
 export const parTime = (type, d) => ({ pipes: 25, queens: 35, nonogram: 40, sort: 40, mines: 45, koto: 60, hue: 45, slide: 90, deep: 60, cube: 70, moons: 70, hbed: 60, secret: 90 })[type] * (1 + d * 0.22);
 export const reward = (d, mode, hints) => Math.round((12 + d * 1.1) * MODES[mode].mul * (hints ? 1 : 1.2));
 
@@ -37,11 +42,11 @@ export const reward = (d, mode, hints) => Math.round((12 + d * 1.1) * MODES[mode
 export function updateSkill(skill, type, d, mode, sec, hints) {
   const base = skill.r < 5 ? 0.7 : skill.r < 12 ? 0.45 : 0.32;
   const t = sec / parTime(type, d);
-  let g = base * MODES[mode].grow * (t < 0.5 && !hints ? 2 : t < 1 ? 1.3 : t > 3 ? 0.4 : 1);
-  if (hints >= 5) g = -0.3; else if (hints >= 3) g = 0; else if (hints) g *= 0.6;
+  let g = base * MODES[mode].grow * (t < 0.5 && !hints ? 2 : t < 1 ? 1.3 : t > 4 ? 0 : t > 2.5 ? 0.4 : 1);
+  if (hints >= 5) g = -0.8; else if (hints >= 3) g = -0.3; else if (hints) g *= 0.6;
   skill.r = clamp(skill.r + g, 0, 34); skill.n++;
 }
-export const giveUp = skill => { skill.r = Math.max(0, skill.r - 0.4); };
+export const giveUp = skill => { skill.r = Math.max(0, skill.r - 0.8); };
 
 export const canPay = (mats, cost) => Object.entries(cost).every(([k, v]) => mats[k] >= v);
 export const pay = (mats, cost) => { for (const k in cost) mats[k] -= cost[k]; };
