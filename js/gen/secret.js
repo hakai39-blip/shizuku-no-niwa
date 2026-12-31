@@ -1,4 +1,5 @@
-// ひみつの道: 決まりは教えない。線を引くと「どの決まりが守れたか」だけが花で分かる。同じ決まりの盤がつづく。
+// ひみつの道: 決まりは教えない。線を引くと「どの決まりが守れたか」だけが花で分かる。
+// 最初の盤は決まり1つだけで、まっすぐ引けば咲くくらい小さい。盤が進むと決まりが1つずつ増える（board.m = その盤で使う決まりの数）。
 import { clamp, timer } from '../rng.js';
 export const SYM = ['', '赤い花', '石', '星'];
 const turns = (w, P) => { const o = []; for (let i = 1; i + 1 < P.length; i++) { const a = P[i] - P[i - 1], b = P[i + 1] - P[i]; if (a !== b) { const ax = Math.abs(a) === 1 ? a : 0, ay = ax ? 0 : Math.sign(a), bx = Math.abs(b) === 1 ? b : 0, by = bx ? 0 : Math.sign(b); o.push({ i, r: ax * by - ay * bx }); } } return o; };
@@ -19,18 +20,29 @@ const R = {
 export const test = (r, b, P) => !!R[r.k][2](b, P, r), text = r => R[r.k][3](r);
 export const valid = (b, P) => P.length > 1 && new Set(P).size === P.length && P.every((c, i) => !i || near(b.w, c, P[i - 1]));
 function walk(b, rng) { const n = b.w * b.h, want = 3 + rng.int(n - 4), P = [rng.int(n)], u = new Set(P); while (P.length < want) { const c = P.at(-1), o = [c - b.w, c + b.w, c - 1, c + 1].filter(x => x >= 0 && x < n && near(b.w, c, x) && !u.has(x)); if (!o.length) break; const x = rng.pick(o); P.push(x); u.add(x); } return P; }
+const PLAN = [[], [1, 1, 1], [1, 1, 2, 2, 2], [1, 1, 2, 2, 3, 3], [1, 2, 2, 3, 3, 4, 4]];
+export const active = (p, b) => p.rules.slice(0, b.m || p.rules.length);
+function board(w, h, rng, most) { const b = { w, h, g: new Array(w * h).fill(0) }, pos = rng.shuffle([...b.g.keys()]); for (const s of rng.shuffle([1, 2, 3])) for (let q = 1 + rng.int(most); q > 0 && pos.length > 1; q--) b.g[pos.pop()] = s; return b; }
+// でたらめに引いた線のうち、全部の決まりを守れる割合と、「1つだけ守れない」が起きる決まりを調べる
+function probe(b, rules, rng, T) { let hit = 0, sol = null; const need = new Set(); for (let i = 0; i < T; i++) { const P = walk(b, rng), ok = rules.map(r => test(r, b, P)), bad = ok.filter(v => !v).length; if (!bad) { hit++; if (!sol || P.length > sol.length) sol = P; } else if (bad === 1) need.add(ok.indexOf(false)); } return { rate: hit / T, sol, need }; }
+const LINE = ['startOn', 'endOn', 'all', 'straight', 'order', 'same']; // 1列の盤で、まっすぐ引けば咲く決まり
+function first(rule, rng) { // はじめの盤: 左から右へ引くだけで咲くものを優先
+  for (const w of [3, 4]) for (let t = 0; t < 30; t++) { const b = board(w, 1, rng, 1), P = [...Array(w).keys()]; if (test(rule, b, P) && (['all', 'straight', 'same'].includes(rule.k) || !test(rule, b, P.slice().reverse())) && b.g.includes(rule.a)) return { ...b, sol: P }; }
+  for (const [w, h] of [[3, 2], [3, 3], [4, 3], [4, 4]]) for (let t = 0; t < 12; t++) { const b = board(w, h, rng, 1), q = probe(b, [rule], rng, 400); if (q.sol && q.rate >= 0.1 && q.rate < 0.75) return { ...b, sol: q.sol }; }
+  return null;
+}
 export function generate(d, rng, opt = {}) {
-  const late = timer(), cnt = opt.odd ? 4 : d < 3 ? 1 : d < 11 ? 2 : d < 26 ? 3 : 4, lim = d < 6 ? 1 : d < 14 ? 2 : 3, stages = opt.mini ? 2 : d < 3 ? 3 : 4, keys = Object.keys(R).filter(k => R[k][1] <= lim);
-  for (let att = 0; att < 400; att++) {
-    const ease = att > 60 || late(2500), rules = [], used = new Set(), n = ease ? Math.min(cnt, 2) : cnt;
+  const late = timer(), cnt = opt.odd ? 4 : d < 3 ? 1 : d < 11 ? 2 : d < 26 ? 3 : 4, lim = d < 6 ? 1 : d < 14 ? 2 : 3, keys = Object.keys(R).filter(k => R[k][1] <= lim);
+  for (let att = 0; att < 600; att++) {
+    const ease = att > 80 || late(2500), rules = [], used = new Set(), n = ease ? Math.min(cnt, 2) : cnt;
     for (const k of rng.shuffle(keys.slice())) { if (rules.length === n) break; const [a, b] = rng.shuffle([1, 2, 3]), g = R[k][0] === 's' ? 's' + a : R[k][0]; if (used.has(g) || (R[k][0] === 't' && used.has('s' + a)) || (R[k][0] === 's' && k === 'none' && rules.some(r => r.a === a || r.b === a)) || rules.some(r => r.k === 'none' && (r.a === a || r.a === b))) continue; used.add(g); rules.push({ k, a, b, v: 2 + rng.int(4) }); }
-    if (d >= 6 && !rules.some(r => R[r.k][1] >= Math.min(2, lim))) continue; const boards = [], seen = new Set(); let fail = 0;
-    while (boards.length < stages + 1 && fail < 14) { // 先頭の1枚は見本
-      const st = boards.length, w = st < 2 || d < 8 ? 4 : d < 24 ? 4 + (st > 2) : 5, h = st < 2 ? 4 : w, b = { w, h, g: new Array(w * h).fill(0) }, pos = rng.shuffle([...b.g.keys()]); for (const s of [1, 2, 3]) for (let q = 1 + rng.int(d < 6 ? 2 : 3); q > 0; q--) b.g[pos.pop()] = s;
-      const T = 2200; let hit = 0, sol = null; const need = new Set(); for (let i = 0; i < T; i++) { const P = walk(b, rng), ok = rules.map(r => test(r, b, P)), bad = ok.filter(v => !v).length; if (!bad) { hit++; if (!sol || P.length > sol.length) sol = P; } else if (bad === 1) need.add(ok.indexOf(false)); }
-      const cap = st === 0 ? 0.3 : clamp(0.2 - st * 0.03 - d * 0.004, 0.012, 0.2); if (!hit || hit / T > cap) { fail++; continue; } need.forEach(i => seen.add(i)); boards.push({ ...b, sol });
+    if (rules.length < n || (d >= 6 && !rules.some(r => R[r.k][1] >= Math.min(2, lim)))) continue; rules.sort((x, y) => LINE.includes(y.k) - LINE.includes(x.k) || R[x.k][1] - R[y.k][1]); if (!LINE.includes(rules[0].k) && !(d >= 14 && rng() < 0.3)) continue; // やさしい決まりから順に登場
+    const f = first(rules[0], rng); if (!f) continue; const boards = [{ ...f, m: 1 }], seen = new Set(rules.length === 1 ? [0] : []), plan = opt.mini ? [1, 1] : PLAN[n]; let fail = 0;
+    while (boards.length < plan.length && fail < 26) {
+      const k = boards.length, m = plan[k], fresh = m !== plan[k - 1], end = m === n && !fresh, w = !end ? (k < 3 && fail < 8 ? 3 : 4) : d < 8 ? 4 : d < 24 ? 4 + (k === plan.length - 1) : 5, b = board(w, w, rng, d < 6 || !end ? 2 : 3), q = probe(b, rules.slice(0, m), rng, end ? 1800 : 900);
+      if (!q.sol || q.rate > (fresh ? 0.45 : clamp(0.24 - k * 0.02 - d * 0.004, 0.03, 0.24)) || (fresh && q.rate < 0.008) || (fresh && !q.need.has(m - 1))) { fail++; continue; } q.need.forEach(i => seen.add(i)); boards.push({ ...b, sol: q.sol, m });
     }
-    if (boards.length < stages + 1 || seen.size < rules.length) continue; return { rules, sample: boards[0], boards: boards.slice(1) };
+    if (boards.length < plan.length || seen.size < rules.length) continue; return { rules, boards };
   }
   throw new Error('secret');
 }
