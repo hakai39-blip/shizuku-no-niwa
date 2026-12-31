@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>しずくの庭</title>
+<meta name="description" content="パズルを解いて、小さな島を庭に育てるゲーム">
+<meta name="theme-color" content="#a9d8e8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="しずくの庭">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="app" data-phase="day">
+  <canvas id="stage" aria-label="庭"></canvas>
+  <header id="top"></header>
+  <div id="side"></div>
+  <div id="pota"></div>
+  <nav id="nav"></nav>
+  <section id="tray" hidden></section>
+  <div id="bar" hidden></div>
+  <section id="puzzle" hidden></section>
+  <div id="layer"></div>
+  <div id="toast" role="status"></div>
+  <p id="boot">庭をひらいています…</p>
+</div>
+<script type="module" src="js/main.js"></script>
+</body>
+</html>

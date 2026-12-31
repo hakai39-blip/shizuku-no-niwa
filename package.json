@@ -1,0 +1,1 @@
+{"name":"shizuku-no-niwa","private":true,"type":"module","scripts":{"start":"node serve.mjs","test":"node tests/puzzles.mjs && node tests/economy.mjs"}}

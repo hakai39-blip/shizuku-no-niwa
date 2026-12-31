@@ -1,0 +1,4 @@
+// make-koto.mjs の結果を選んで js/gen/koto-levels.js に収録:  node tools/pick-koto.mjs a.json b.json ...
+import fs from 'node:fs'; const seen = new Set(), all = process.argv.slice(2).flatMap(f => JSON.parse(fs.readFileSync(f))).filter(l => { const k = JSON.stringify([l.w, l.h, l.obj, l.tag, l.sign]); return !seen.has(k) && seen.add(k); });
+const pick = []; for (const [u, n] of [[1, 60], [2, 140], [3, 220], [4, 200], [5, 99]]) { const g = all.filter(l => l.u === u).sort((a, b) => a.score - b.score); for (let i = 0; i < Math.min(n, g.length); i++) pick.push(g[Math.floor(i * g.length / Math.min(n, g.length))]); }
+pick.sort((a, b) => a.score - b.score); fs.writeFileSync('js/gen/koto-levels.js', '// 自動生成（tools/make-koto.mjs → pick-koto.mjs）。やさしい順\nexport const LEVELS = [\n' + pick.map(({ w, h, me, obj, tag, sign }) => JSON.stringify({ w, h, me, obj, tag, sign })).join(',\n') + '\n];\n'); console.log(pick.length, pick[0].score, pick.at(-1).score);
