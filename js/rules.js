@@ -21,15 +21,17 @@ const T = {
   door: { name: 'スイッチととびら', text: 'スイッチに乗っている間だけ、同じ色のとびらが、となりの世界で開きます。', fig: S(180, cell(24, 12, '#cfe6c4', 36) + `<circle cx="42" cy="30" r="11" fill="${PUR}"/>` + arrow(88, 30) + cell(118, 12, '#cdd5f2', 36) + `<path d="M124 18v24M148 18v24" stroke="${PUR}" stroke-width="5"/>`) },
   pit: { name: '落とし穴', text: '黒い穴に落ちる動きはできません（ひとつ前にもどります）。' },
   ice: { name: '氷', text: '氷の上では、何かにぶつかるまで滑ります。', fig: S(180, [30, 60, 90].map(x => cell(x, 16, '#bfe9f7', 28)).join('') + cell(120, 16, '#58a05a', 28) + arrow(76, 30)) },
+  hush: { name: 'ひみつマス', text: 'あけると「安全」とだけ出るマスがあります。そこにほたるはいませんが、まわりの数は教えてくれません。', fig: S(180, cell(20, 12, '#4f9259', 36) + arrow(76, 30) + cell(100, 12, '#e4eed9', 36) + tx(118, 35, '安全', '#2f6b4a', 13) + tx(158, 36, '数は？', '#5d776e', 12)) },
   bed: { name: '花壇×ほたる', text: '白いマスはエリアの形が不明。数字は、まわり8マスにある花の数です。', fig: `<svg viewBox="0 0 100 100">${[...Array(9).keys()].map(i => cell(i % 3 * 32 + 3, Math.floor(i / 3) * 32 + 3, i % 4 ? '#fdfbf0' : '#c9e3a6', 30)).join('')}${tx(50, 57, '2', '#1f3f38', 20)}${flower(18, 18, '#fff')}${flower(82, 50, '#fff')}</svg>` },
 };
 for (const k in T) T[k].key = k;
-const list = (type, r) => type === 'mines' ? [...r.clue.map(k => ({ ...mines.CLUES[k], key: 'm_' + k, fig: MF[k] })), ...(r.global ? [mines.GLOBALS[r.global]] : [])]
+const list = (type, r) => type === 'mines' ? [...r.clue.map(k => ({ ...mines.CLUES[k], key: 'm_' + k, fig: MF[k] })), ...(r.global ? [mines.GLOBALS[r.global]] : []), ...(r.hush ? [T.hush] : [])]
   : [...(type === 'slide' ? [T.hole] : type === 'deep' ? [T.shaft] : type === 'hbed' ? [T.bed] : []), ...Object.keys(T).filter(k => r[k] === true).map(k => T[k])];
 export function preview(type, d, seed, odd = false) {
   if (type === 'sort') return list(type, { sand: sortP(d).hidden > 0 }); const G = GEN[type]; return G.pickRules ? list(type, G.pickRules(d, makeRng(seed), { odd })) : list(type, {});
 }
 export function rulesOf(type, p) {
   if (type === 'pipes') return list(type, { wrap: !!p.wrap, twin: !!p.twin }); if (type === 'nonogram') return list(type, { hide: !!p.hide }); if (type === 'sort') return list(type, { sand: !!p.hidden?.flat().some(Boolean) });
+  if (type === 'mines') return list(type, { ...p.rules, hush: mines.hasHush(p) });
   return type === 'secret' ? [] : list(type, p.rules || {});
 }

@@ -10,7 +10,7 @@ export function mount(el, p, st, api) {
     cells.forEach((e, i) => {
       const o = s.open.includes(i), f = s.flag.includes(i) || s.bad.includes(i) || (over && p.sol[i]), c = p.clue[i]; e.classList.toggle('open', o); e.classList.toggle('fly', !!f); e.classList.toggle('bad', s.bad.includes(i));
       const k = (o ? 'o' : f ? 'f' : ''); if (e.dataset.k === k) return; e.dataset.k = k;
-      e.innerHTML = o ? (c ? `<b class="k-${c[0]}">${c[0] === 'parity' ? (c[1] ? '奇' : '偶') : c[1]}</b>${MARK[c[0]] ? `<i>${MARK[c[0]]}</i>` : ''}` : '<b class="q">？</b>') : f ? FLY : '';
+      e.innerHTML = o ? (c ? `<b class="k-${c[0]}">${c[0] === 'parity' ? (c[1] ? '奇' : '偶') : c[1]}</b>${MARK[c[0]] ? `<i>${MARK[c[0]]}</i>` : ''}` : '<b class="q">安全</b>') : f ? FLY : '';
     });
     api.info(`ほたる ${p.total - s.flag.length - s.bad.length}匹・あと${N - p.total - s.open.length}マス`);
     if (s.open.length === N - p.total && !over) { over = true; board.classList.add('done'); paint(); api.win(); }
@@ -21,7 +21,7 @@ export function mount(el, p, st, api) {
   const at = e => { const r = board.getBoundingClientRect(), x = Math.floor((e.clientX - r.left) / r.width * n), y = Math.floor((e.clientY - r.top) / r.height * n); return x < 0 || y < 0 || x >= n || y >= n ? -1 : y * n + x; };
   let down = -1; const lp = longPress(() => { if (down >= 0) { const i = down; down = -1; flag(i); } });
   board.addEventListener('pointerdown', e => { if (over) return; down = at(e); lp.start(); });
-  board.addEventListener('pointerup', e => { lp.stop(); const i = at(e); if (over || i < 0 || i !== down) return; down = -1; if (s.open.includes(i)) { if (p.clue[i]) look([i, ...sees(n, i, p.clue[i][0])]); return; } pen === 1 ? openIt(i) : flag(i); });
+  board.addEventListener('pointerup', e => { lp.stop(); const i = at(e); if (over || i < 0 || i !== down) return; down = -1; if (s.open.includes(i)) { if (p.clue[i]) look([i, ...sees(n, i, p.clue[i][0])]); else api.toast('ここにほたるはいません。まわりの数はひみつです'); return; } pen === 1 ? openIt(i) : flag(i); });
   board.addEventListener('pointercancel', () => { lp.stop(); down = -1; });
   paint();
   return {
@@ -38,4 +38,4 @@ export function mount(el, p, st, api) {
   };
 }
 export const size = p => [p.n, p.n];
-export const help = () => ['ほたるがいないマスを、すべてあけたら完成。運だめしは要りません。必ず推理で決まります。', '数字の数え方は、上の「条件」の札で変わります。', 'あけた数字をタップすると、その数字が見ている範囲が光ります。', '長押しか「ほたるの印」で、いると思うマスに印を付けられます。'];
+export const help = p => ['ほたるがいないマスを、すべてあけたら完成。運だめしは要りません。必ず推理で決まります。', '数字の数え方は、上の「条件」の札で変わります。', '上に出ている「ほたる○匹」（盤全体の残り）も手がかりです。終盤は、残りの数から決まることがあります。', ...(p.clue.some((c, i) => !c && !p.sol[i]) ? ['「安全」と出たマスに、ほたるはいません。まわりの数だけが、ひみつです。ほかの数字を考えるとき、そのマスは「いない」と数えてください。'] : []), 'あけた数字をタップすると、その数字が見ている範囲が光ります。', '長押しか「ほたるの印」で、いると思うマスに印を付けられます。'];

@@ -17,7 +17,10 @@ export const GLOBALS = {
   rows: { name: '行そろい', text: 'どの行にも、同じ数のほたるがいます。' },
 };
 export const sizeFor = d => d < 5 ? 5 : d < 13 ? 6 : d < 26 ? 7 : 8;
-export function pickRules(d, rng) {
+// hush: 数を教えない「安全」マスが混ざる条件。付くときは必ず札で予告する
+export function pickRules(d, rng) { const r = baseRules(d, rng); r.hush = d >= 10 && rng() < 0.4; return r; }
+export const hasHush = p => p.clue.some((c, i) => !c && !p.sol[i]);
+function baseRules(d, rng) {
   if (d < 2) return { clue: ['basic'], global: null };
   if (d < 7) return rng() < 0.75 ? { clue: [rng.pick(['cross', 'far'])], global: null } : { clue: ['basic'], global: 'apart' };
   if (d < 14) return rng() < 0.65 ? { clue: [rng.pick(['heavy', 'liar', 'diff', 'far'])], global: null } : { clue: [rng.pick(['basic', 'cross'])], global: rng.pick(['no3', 'quad', 'rows']) };
@@ -112,7 +115,8 @@ export function simulate(p, rng, maxGiven) {
     for (let i = 0; i < N && !hit; i++) if (val[i] < 0) for (const v of [1, 0]) { const t = val.slice(); t[i] = v; if (!settle(cs, t, i)) { val[i] = 1 - v; hit = true; score += 3; break; } }
     if (hit) continue;
     if (!rng || given.length >= maxGiven) return null;
-    const c = []; for (let i = 0; i < N; i++) if (!p.sol[i] && !open.has(i)) c.push(i);
+    const c = []; for (let i = 0; i < N; i++) if (!p.sol[i] && !open.has(i) && p.clue[i]) c.push(i); // はじめから開いているマスは、必ず数字つき
+    if (!c.length) return null;
     const g = rng.pick(c); given.push(g); open.add(g); val[g] = 0;
   }
 }
@@ -130,12 +134,12 @@ function plant(n, g, rng) {
   return s;
 }
 export function generate(d, rng, opt = {}) {
-  const rules = opt.rules || pickRules(d, rng), n = sizeFor(d), N = n * n, pool = [], want = n < 7 ? 5 : 3, blank = clamp((d - 8) * 0.012, 0, 0.28), maxGiven = Math.round(n * (rules.clue.includes('parity') ? 2.2 : 1.3));
+  const rules = opt.rules || pickRules(d, rng), n = sizeFor(d), N = n * n, pool = [], want = n < 7 ? 5 : 3, blank = rules.hush ? clamp(0.08 + (d - 8) * 0.008, 0.1, 0.28) : 0, maxGiven = Math.round(n * (rules.clue.includes('parity') ? 2.2 : 1.3));
   const late = timer();
   for (let t = 0; t < 60 && pool.length < want && !late(pool.length ? 700 : 2000); t++) {
     const sol = plant(n, rules.global, rng), total = sol.reduce((a, b) => a + b, 0);
     const clue = sol.map((v, i) => { if (v || rng() < blank) return null; const k = rng.pick(rules.clue); return [k, clueValue(n, sol, i, k, rng)]; });
-    const p = { n, sol, clue, rules, total, given: [] }; const free = [...Array(N).keys()].filter(i => !sol[i] && clue[i]);
+    const p = { n, sol, clue, rules, total, given: [] }; if (rules.hush && !hasHush(p)) continue; const free = [...Array(N).keys()].filter(i => !sol[i] && clue[i]);
     free.sort((a, b) => sees(n, a, 'basic').reduce((s, c) => s + sol[c], 0) - sees(n, b, 'basic').reduce((s, c) => s + sol[c], 0)); p.given = [free[0]];
     const r = simulate(p, rng, maxGiven); if (r) { p.given = r.given; p.score = r.score - r.given.length; pool.push(p); }
   }
