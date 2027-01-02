@@ -14,6 +14,8 @@
 | 問題の作り方と難易度の対応 | `js/gen/*.js` |
 | 条件の札の文章 | `js/rules.js`（例の絵も）, `js/gen/mines.js` |
 | いろ・穴あき・二重・立方体の水路 | `js/gen/net.js`, `js/ui/net.js` |
+| 手数の制限（ふたつの月・月夜の抜け道） | `js/gen/moons.js` の `limitFor`, `js/gen/tsuki.js` の `slack` |
+| ほたるさがしの難しさ | `js/gen/mines.js` の `baseRules`, `deepFor` |
 | ひみつの道の「決まり」 | `js/gen/secret.js` の `R` |
 | パズルが増える順番・超難問の対象 | `js/economy.js` の `ORDER`, `ODD` |
 | 案内役・練習問題 | `js/guide.js`, `js/tutorial.js` |

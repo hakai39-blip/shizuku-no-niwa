@@ -26,7 +26,7 @@ export function mount(el, p, st, api) {
     judging = false; if (P.length < 2) { P = []; return paint(); } const r = judgeOf(B(), P); s.tries.push({ k: s.k, P: P.slice(), r }); if (s.tries.length > 40) s.tries.shift();
     if (!r.every(Boolean)) { api.sfx('no'); paint(); return api.change(); } const again = !!s.done[s.k]; s.done[s.k] = P.slice(); delete s.ghost[s.k]; api.sfx('jar'); api.buzz([15, 30, 15]);
     if (left() < 0) { over = true; paint(); return api.win(); } paint(); api.change(); if (again) return;
-    wait = setTimeout(() => { wait = 0; const k = s.k + 1 < n && !s.done[s.k + 1] ? s.k + 1 : left(), more = goto(k); api.sfx('hint'); api.toast(more > 0 ? '花が増えた！ 新しい決まりが加わったよ' : '決まりは同じ。盤だけが変わるよ', 1900); }, 900);
+    wait = setTimeout(() => { wait = 0; const k = s.k + 1 < n && !s.done[s.k + 1] ? s.k + 1 : left(), more = goto(k); api.sfx('hint'); api.toast(more > 0 ? '花が増えた！ 新しい決まりが加わったよ' : '決まりはずっと同じ。盤だけが変わるよ', 1900); }, 900);
   };
   let on = false; const at = e => { const r = main.getBoundingClientRect(), b = B(), x = Math.floor((e.clientX - r.left) / r.width * b.w), y = Math.floor((e.clientY - r.top) / r.height * b.h); return x < 0 || y < 0 || x >= b.w || y >= b.h ? -1 : y * b.w + x; };
   const to = c => { const b = B(); for (let g = 0; g < 9; g++) { const l = P.at(-1); if (l === c) return; const dx = c % b.w - l % b.w, dy = Math.floor(c / b.w) - Math.floor(l / b.w), q = l + (Math.abs(dx) >= Math.abs(dy) ? Math.sign(dx) : Math.sign(dy) * b.w); if (P.length > 1 && P.at(-2) === q) P.pop(); else if (P.includes(q)) return; else P.push(q); api.sfx('mark'); } };
@@ -40,4 +40,4 @@ export function mount(el, p, st, api) {
   };
 }
 export function size(p, W, H) { const m = Math.max(3, ...p.boards.map(b => b.h)), c = Math.max(20, (H - 24 - 210) / m); return [Math.max(...p.boards.map(b => b.w)) + 0.2, (H - 24) / c]; }
-export const help = () => ['盤をなぞって、1本の線を引きます。守るべき「ひみつの決まり」は、教えてもらえません。', '指をはなすと、決まりの数だけある花のうち、守れたものが咲きます。どこを変えたら花が変わるかを見くらべて、決まりを見ぬきましょう。', 'はじめの盤は、とても簡単です。まずは気軽に引いてみてください。盤が進むと、決まり（花）が1つずつ増えます。前の決まりも、そのまま続きます。', '線には向きがあります。青い丸が始まり、点線の丸が終わりです。', '上の矢印や番号で、いつでも前後の盤へ行けます。咲かせた盤に戻って、ためし直すこともできます。すべての盤で全部の花を咲かせたら完成です。', 'ためした線は下に残ります。タップすると見直せます。何回ためしても、ミスにはなりません。', 'ヒントを使うと、決まりが1つずつ言葉で分かります。'];
+export const help = () => ['盤をなぞって、1本の線を引きます。守るべき「ひみつの決まり」は、教えてもらえません。', '指をはなすと、決まりの数だけある花のうち、守れたものが咲きます。どこを変えたら花が変わるかを見くらべて、決まりを見ぬきましょう。', '決まりの数は最初から最後まで同じです。はじめの盤は短い線で咲きます。最後の盤は、全部の決まりを見ぬかないとまず咲きません。', '決まりは、どれもひとことで言えるものだけ。「1つ以上通る」のような、かくれた条件はありません。「赤い花の上では曲がる」なら、赤い花を通らない線でも守れたことになります。', '線には向きがあります。青い丸が始まり、点線の丸が終わりです。', '上の矢印や番号で、いつでも前後の盤へ行けます。咲かせた盤に戻って、ためし直すこともできます。すべての盤で全部の花を咲かせたら完成です。', 'ためした線は下に残ります。タップすると見直せます。何回ためしても、ミスにはなりません。', 'ヒントを使うと、決まりが1つずつ言葉で分かります。'];

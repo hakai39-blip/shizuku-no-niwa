@@ -9,6 +9,7 @@ import { talk, talking, hush, pota } from './guide.js';
 import { tutorial } from './tutorial.js';
 import { sfx, buzz, unlock, setSound } from './audio.js';
 import { UI } from './ui/index.js';
+import { LEVELS } from './gen/koto-levels.js';
 import { WorldMap, nodeAt as nodeOf } from './worldmap.js';
 const KEY = 'shizuku-no-niwa-v1';
 
@@ -20,6 +21,7 @@ function normalize(o) {
   if (o.sound === false && !o.opt) s.opt.se = s.opt.vib = false; delete s.sound; if (!E.BASE[s.opt.base]) s.opt.base = 'mid';
   s.open = [...new Set([...n.open, ...(o.open || []), ...E.TYPES.filter(t => s.skill[t].n > 0)])].filter(t => UI[t]);
   for (const k in s.plays) { const c = s.plays[k]; if (!c?.p) { delete s.plays[k]; continue; } if (!c.type) Object.assign(c, { type: k, free: true, mat: PUZZLES[k]?.mat }); if (!UI[c.type]) delete s.plays[k]; }
+  if (o.kotoV !== 2) { s.kotoV = 2; s.koto = []; for (const k in s.plays) if (s.plays[k].type === 'koto') delete s.plays[k]; } // 立て札の森は作り直したので、古い盤と「解いた面」は引きつがない（腕前は残る）
   for (const k in n.mats) if (!Number.isFinite(s.mats[k]) || s.mats[k] < 0) s.mats[k] = 0;
   s.gardens = n.gardens.map((g, i) => ({ ...g, ...o.gardens[i] }));
   for (const g of s.gardens) for (const k in g.cells) if (!ITEM[g.cells[k]?.id] || !/^-?\d,-?\d$/.test(k)) delete g.cells[k];
@@ -168,6 +170,7 @@ const ART = {
   deep: '<svg viewBox="0 0 46 46"><path d="M23 22 44 32 23 43 2 32Z" fill="#b9a6e8"/><path d="M23 3 44 13 23 24 2 13Z" fill="#fff"/><path d="M23 12v21" stroke="#2f9fc9" stroke-width="6" stroke-linecap="round"/></svg>',
   cube: '<svg viewBox="0 0 46 46"><path d="M23 2 42 12 23 22 4 12Z" fill="#fff"/><path d="M4 12 23 22v22L4 34Z" fill="#a9dcf2"/><path d="M42 12 23 22v22l19-10Z" fill="#5db6dc"/><path d="M13 17v11l10 5V22M33 17v11l-10 5" stroke="#fff" stroke-width="3" fill="none" stroke-linejoin="round"/></svg>',
   moons: '<svg viewBox="0 0 46 46"><path d="M21 6a13 13 0 1 0 0 26A15 15 0 0 1 21 6Z" fill="#ffe38a"/><path d="M27 15a13 13 0 1 1 0 26 15 15 0 0 0 0-26Z" fill="#fff"/></svg>',
+  tsuki: '<svg viewBox="0 0 46 46"><path d="M32 3a13 13 0 1 0 9 21A15 15 0 0 1 32 3Z" fill="#ffe38a"/><path d="M5 42 3 33l6-9 11-2 8 8 1 8-6 5H10Z" fill="#fff"/><path d="m8 8 8 0m-4-4 4 4-4 4" stroke="#fff" stroke-width="3.500" fill="none" stroke-linecap="round" stroke-linejoin="round"/></svg>',
   hbed: '<svg viewBox="0 0 46 46"><rect x="3" y="3" width="40" height="40" rx="8" fill="#fff"/><path d="M23 3v40M3 23h40" stroke="#7c9a78" stroke-width="2"/><text x="13" y="19" font-size="16" font-weight="700" text-anchor="middle" fill="#31572f">2</text><g fill="#f47f92"><circle cx="33" cy="9" r="4"/><circle cx="37" cy="14" r="4"/><circle cx="29" cy="14" r="4"/></g><circle cx="33" cy="13" r="3" fill="#ffd54d"/><circle cx="13" cy="33" r="6" fill="#eaff6b" stroke="#9aa82c" stroke-width="1.500"/></svg>',
   secret: '<svg viewBox="0 0 46 46" fill="none" stroke-linecap="round" stroke-linejoin="round"><path d="M8 38V24h15V9h11" stroke="#fff" stroke-width="6"/><circle cx="8" cy="38" r="5" fill="#fff"/><path d="m31 3 8 6-8 6" stroke="#fff" stroke-width="5"/><text x="35" y="41" font-size="21" font-weight="700" text-anchor="middle" fill="#ffd35c">?</text></svg>',
   sort: '<svg viewBox="0 0 46 46"><path d="M6 4v30a7 7 0 0 0 14 0V4Z" fill="#fff"/><path d="M8 26h10v8a5 5 0 0 1-10 0Z" fill="#4aa3df"/><path d="M8 16h10v10H8Z" fill="#f7c33c"/><path d="M27 4v30a7 7 0 0 0 14 0V4Z" fill="#fff"/><path d="M29 20h10v14a5 5 0 0 1-10 0Z" fill="#62b562"/></svg>',
@@ -178,7 +181,7 @@ const rcard = r => h('p', { class: 'rule' }, h('b', {}, r.name), r.text);
 const dailyBox = () => h('div', { class: 'daily' }, h('h3', {}, '今日のおねがい', h('span', {}, save.daily.all ? '全部かなえました' : [icon('x'), '1つずつ、全部で+2'])), save.daily.tasks.map(t => h('div', { class: t.have >= t.need ? 'ok' : '' }, taskText(t), h('b', {}, t.have >= t.need ? '✓' : `${t.have}/${t.need}`))));
 
 // ---- 旅の地図 ----
-const NCOL = { pipes: '#20708f', queens: '#44783a', nonogram: '#33428a', sort: '#94552f', mines: '#2c5a4c', koto: '#96501f', hue: '#b03a68', slide: '#0f6f6c', deep: '#4b3f9e', cube: '#1f63a8', moons: '#5b3d8f', hbed: '#5d7a1c', secret: '#3b4652' };
+const NCOL = { pipes: '#20708f', queens: '#44783a', nonogram: '#33428a', sort: '#94552f', mines: '#2c5a4c', koto: '#96501f', hue: '#b03a68', slide: '#0f6f6c', deep: '#4b3f9e', cube: '#1f63a8', moons: '#5b3d8f', hbed: '#5d7a1c', secret: '#3b4652', tsuki: '#2b3a78' };
 let map = null, mapOn = false, sel = null;
 function trailMap() {
   checkDay(); hideBar(); if (tray) closeTray(); const t = ensureTrail(save), el = $('#map'); store(); garden.stop(); app.classList.add('mapm'); el.hidden = false; mapOn = true;
@@ -244,7 +247,7 @@ async function play(o) {
     if (o.tut) { const first = !save.seen['r_' + type]; if (first) { save.seen['r_' + type] = 1; save.mats[P.mat] += 10; store(); } setTimeout(() => { if (my !== token) return; coach.hidden = true; const L = open([h('span', { class: 'gf bigf', html: pota('joy') }), h('h2', {}, 'ばっちり！'), first ? h('div', { class: 'big' }, icon(P.mat), '+10') : null, h('p', { class: 'sub' }, 'あそびかたは、右上の「？」でいつでも見られます。'), btn(o.then ? '本番へ' : 'とじる', () => { L.close(); leave(); })], { mid: true, lock: true }); }, 900); return; }
     if (o.dbg) { setTimeout(() => { if (my !== token) return; const nx = o.id != null ? o.id < KOTO_N - 1 : c.d < 40, again = x => { L.close(); playing.close(true); Object.assign(DB, x); debugPlay(); }, L = open([h('h2', {}, 'できました'), h('p', { class: 'sub' }, 'デバッグ中なので、記録と素材は変わりません。'), ui.after?.(), h('div', { class: 'row fill' }, btn('もどる', () => { L.close(); playing.close(); }, 'sec'), btn('別の問題', () => again(o.id != null ? { id: Math.floor(Math.random() * KOTO_N) } : { seed: newSeed() }), 'sec')), nx ? btn('つぎのLvへ', () => again(o.id != null ? { id: o.id + 1 } : { d: Math.floor(c.d) + 1, seed: newSeed() })) : null], { mid: true, lock: true }); }, 950); return; }
     touch(); const pen = c.hints + (c.miss || 0), r = c.free ? freeR(E.reward(c.d, c.mode, pen)) : E.reward(c.d, c.mode, pen), before = Math.floor(save.skill[type].r);
-    E.gain(save.mats, { [c.mat]: r }); E.updateSkill(save.skill[type], type, c.d, c.mode, c.sec, pen); save.solved++; if (type === 'koto') save.koto = [...save.koto.filter(i => i !== c.p.id), c.p.id].slice(-150);
+    E.gain(save.mats, { [c.mat]: r }); E.updateSkill(save.skill[type], type, c.d, c.mode, c.sec, pen); save.solved++; if (type === 'koto') save.koto = [...save.koto.filter(i => i !== c.p.id), c.p.id].slice(-Math.floor(LEVELS.length * 0.7));
     checkDay(); const x0 = save.mats.x, did = E.dailyProgress(save, type, pen, c.mode, c.free), stars = save.mats.x - x0; let fin = null; delete save.plays[o.slot];
     if (c.node != null) { for (const k in save.plays) if (/^t\d/.test(k)) delete save.plays[k]; fin = advance(save, c.node); } store();
     setTimeout(() => { if (my !== token) return; const L = open([h('h2', {}, c.mode === 'gate' ? '関門をこえました' : c.mode === 'odd' ? '超難問をといた！' : 'できました'), h('div', { class: 'big' }, icon(c.mat), '+' + r), ui.after?.(), h('p', { class: 'sub' }, [c.hints ? `ヒント ${c.hints}回` : '', c.miss ? `ミス ${c.miss}回` : ''].filter(Boolean).join('・') || 'ノーヒント・ノーミスのボーナスつき'), Math.floor(save.skill[type].r) > before ? h('p', {}, h('b', {}, `${P.name}の腕前がLv${Math.floor(save.skill[type].r) + 1}に`)) : null,
@@ -261,7 +264,7 @@ function examples(type, p, dbg) {
   const L = open([h('span', { class: 'gf', html: pota('think') }), h('h2', {}, 'はじめての条件だよ'), rs.map(r => h('div', { class: 'exam' }, h('div', { class: 'fig', html: r.fig }), rcard(r))), h('p', { class: 'sub' }, '右上の「？」で、いつでも見直せます。'), btn('わかった', () => L.close())], { mid: true });
 }
 // ---- デバッグ: 全パズルの全レベルを、記録を変えずに遊ぶ ----
-const KOTO_N = 514, newSeed = () => Math.floor(Math.random() * 1e6), DB = { type: 'pipes', d: 0, odd: false, seed: 1, id: 0 };
+const KOTO_N = LEVELS.length, newSeed = () => Math.floor(Math.random() * 1e6), DB = { type: 'pipes', d: 0, odd: false, seed: 1, id: 0 };
 function debugPlay() { const k = DB.type === 'koto'; play({ dbg: true, slot: 'dbg', type: DB.type, d: k ? 0 : DB.d, mode: 'normal', mat: 'w', free: true, seed: DB.seed, odd: DB.odd && E.ODD.includes(DB.type), id: k ? DB.id : null }); }
 function debugMenu() {
   const body = h('div', { style: 'display:grid;gap:12px' }), L = open([head('デバッグ', () => L.close()), h('p', { class: 'sub' }, 'まだ出会っていないパズルも、全レベル遊べます。記録・素材・腕前は変わりません。'), body]);

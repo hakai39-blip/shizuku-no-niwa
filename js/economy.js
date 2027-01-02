@@ -11,7 +11,7 @@ export const MODES = {
   odd: { name: '超難問', off: 9, mul: 1.9, grow: 1.8 },
 };
 // はじめから遊べるパズルと、旅を1つ終えるごとに増えていく順番
-export const START = ['pipes', 'mines', 'queens'], ORDER = ['hue', 'koto', 'moons', 'secret', 'slide', 'nonogram', 'hbed', 'deep', 'sort', 'cube'];
+export const START = ['pipes', 'mines', 'queens'], ORDER = ['hue', 'koto', 'moons', 'tsuki', 'secret', 'slide', 'nonogram', 'hbed', 'deep', 'sort', 'cube'];
 // 「超難問」になるパズル。旅の6つめから、4問以上解いたパズルで道に現れる
 export const ODD = ['hue', 'moons', 'secret', 'slide', 'hbed', 'deep', 'cube'];
 const WAVE = [0, 0.5, 1, -1, 0, 1.5]; // 緩急
@@ -25,7 +25,7 @@ export function newSave() {
     gardens: GARDENS.map(() => ({ land: 0, cells: {} })),
     inv: {}, scenes: [], best: GARDENS.map(() => 1), rewarded: GARDENS.map(() => 1),
     skill: Object.fromEntries(TYPES.map(t => [t, { r: 0, n: 0 }])),
-    daily: null, days: 0, solved: 0, plays: {}, time: 'auto', seen: {}, opt: newOpt(), trail: null, trails: 0, bal: 2, open: START.slice(), koto: [], intro: 0,
+    daily: null, days: 0, solved: 0, plays: {}, time: 'auto', seen: {}, opt: newOpt(), trail: null, trails: 0, bal: 2, open: START.slice(), koto: [], kotoV: 2, intro: 0,
   };
 }
 
@@ -35,7 +35,7 @@ export function targetD(skill, mode, base = 'mid') {
   const d = r * (0.4 + 0.6 * warm) + WAVE[n % WAVE.length] * warm + (off > 0 ? off * up : off) + b;
   return clamp(n < 6 ? Math.min(d, 0.9 + n * 2 + Math.max(0, b)) : d, 0, MAX_D);
 }
-export const parTime = (type, d) => ({ pipes: 25, queens: 35, nonogram: 40, sort: 40, mines: 45, koto: 60, hue: 45, slide: 90, deep: 60, cube: 70, moons: 70, hbed: 60, secret: 90 })[type] * (1 + d * 0.22);
+export const parTime = (type, d) => ({ pipes: 25, queens: 35, nonogram: 40, sort: 40, mines: 45, koto: 110, tsuki: 75, hue: 45, slide: 90, deep: 60, cube: 70, moons: 70, hbed: 60, secret: 90 })[type] * (1 + d * 0.22);
 export const reward = (d, mode, hints) => Math.round((12 + d * 1.1) * MODES[mode].mul * (hints ? 1 : 1.2));
 
 // 解いた結果で腕前を更新。速い・ヒントなしなら早く上がり、苦戦したら止まるか少し下がる

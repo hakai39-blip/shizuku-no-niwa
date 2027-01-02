@@ -30,3 +30,13 @@ const P = {
   auto: '<circle cx="12" cy="12" r="8.500" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 7v5l3.500 2" fill="none" stroke="currentColor" stroke-width="2.200" stroke-linecap="round"/>',
 };
 export const icon = (k, cls = '') => h('span', { class: 'ic ' + cls, 'aria-hidden': 'true', html: `<svg viewBox="0 0 24 24">${P[k]}</svg>` });
+
+// 上下左右のボタン
+export function dpad(go) {
+  return h('div', { class: 'pad' }, [['上', 0], ['左', 3], ['下', 2], ['右', 1]].map(([t, d]) => h('button', { class: 'd' + d, 'aria-label': t, onpointerdown: e => { e.preventDefault(); go(d); }, onclick: e => { if (!e.detail) go(d); } }, icon('back'))));
+}
+// 盤面のスワイプと矢印キー。more なら、なぞり続けて何歩も進める。返り値で後片付け
+export function swipe(bd, go, more = false) {
+  let sw = null; bd.addEventListener('pointerdown', e => { sw = [e.clientX, e.clientY]; try { bd.setPointerCapture(e.pointerId); } catch {} }); bd.addEventListener('pointermove', e => { if (!sw) return; const dx = e.clientX - sw[0], dy = e.clientY - sw[1]; if (Math.max(Math.abs(dx), Math.abs(dy)) < 27) return; sw = more ? [e.clientX, e.clientY] : null; go(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 1 : 3) : dy > 0 ? 2 : 0); }); for (const t of ['pointerup', 'pointercancel']) bd.addEventListener(t, () => { sw = null; });
+  const key = e => { const d = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(e.key); if (d >= 0) { e.preventDefault(); go(d); } }; addEventListener('keydown', key); return () => removeEventListener('keydown', key);
+}

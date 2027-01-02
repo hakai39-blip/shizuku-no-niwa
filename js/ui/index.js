@@ -6,5 +6,6 @@ import * as mines from './mines.js';
 import * as koto from './koto.js';
 import * as net from './net.js';
 import * as moons from './moons.js';
+import * as tsuki from './tsuki.js';
 import * as secret from './secret.js';
-export const UI = { pipes, queens, nonogram, sort, mines, koto, hbed: queens, hue: net, slide: net, deep: net, cube: net, moons, secret };
+export const UI = { pipes, queens, nonogram, sort, mines, koto, hbed: queens, hue: net, slide: net, deep: net, cube: net, moons, tsuki, secret };
